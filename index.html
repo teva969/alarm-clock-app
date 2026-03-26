@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⏰ Alarm Clock</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        .container {
+            text-align: center;
+            padding: 40px;
+        }
+        .clock {
+            font-size: 6rem;
+            font-weight: 300;
+            letter-spacing: 4px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(255,255,255,0.3);
+        }
+        .date {
+            font-size: 1.2rem;
+            opacity: 0.7;
+            margin-bottom: 40px;
+        }
+        .alarm-section {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        .alarm-title {
+            font-size: 1rem;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+        .time-input {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .time-input input {
+            width: 80px;
+            padding: 15px;
+            font-size: 1.5rem;
+            border: none;
+            border-radius: 10px;
+            text-align: center;
+            background: rgba(255,255,255,0.9);
+            color: #1a1a2e;
+        }
+        .time-input input::placeholder { color: #666; }
+        .btn {
+            padding: 15px 40px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+        .btn-set {
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            color: white;
+        }
+        .btn-clear {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+        .btn:hover { transform: scale(1.05); }
+        .alarm-status {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            min-height: 30px;
+        }
+        .alarm-active {
+            color: #e94560;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .alarms-list {
+            margin-top: 30px;
+            text-align: left;
+        }
+        .alarm-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        .alarm-item.active { border: 1px solid #e94560; }
+        .delete-btn {
+            background: #e94560;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="clock" id="clock">00:00:00</div>
+        <div class="date" id="date">Loading...</div>
+        
+        <div class="alarm-section">
+            <div class="alarm-title">Set Alarm</div>
+            <div class="time-input">
+                <input type="number" id="hour" placeholder="HH" min="0" max="23" value="07">
+                <input type="number" id="minute" placeholder="MM" min="0" max="59" value="00">
+                <input type="number" id="second" placeholder="SS" min="0" max="59" value="00">
+            </div>
+            <button class="btn btn-set" onclick="setAlarm()">Set Alarm</button>
+            <button class="btn btn-clear" onclick="clearAlarm()">Clear</button>
+            <div class="alarm-status" id="status"></div>
+        </div>
+        
+        <div class="alarms-list" id="alarmsList"></div>
+    </div>
+
+    <script>
+        let alarms = [];
+        let alarmTimeout = null;
+        
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('en-GB');
+            document.getElementById('date').textContent = now.toLocaleDateString('en-GB', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+            checkAlarms(now);
+        }
+        
+        function checkAlarms(now) {
+            const timeString = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+            
+            alarms.forEach(alarm => {
+                if (alarm.active && alarm.time === timeString) {
+                    playAlarm();
+                }
+            });
+        }
+        
+        function setAlarm() {
+            const hour = document.getElementById('hour').value.padStart(2, '0');
+            const minute = document.getElementById('minute').value.padStart(2, '0');
+            const second = document.getElementById('second').value.padStart(2, '0');
+            const time = `${hour}:${minute}:${second}`;
+            
+            alarms.push({ time, active: true });
+            renderAlarms();
+            document.getElementById('status').innerHTML = `<span class="alarm-active">Alarm set for ${time}</span>`;
+        }
+        
+        function clearAlarm() {
+            alarms = [];
+            renderAlarms();
+            document.getElementById('status').textContent = '';
+            document.getElementById('hour').value = '07';
+            document.getElementById('minute').value = '00';
+            document.getElementById('second').value = '00';
+        }
+        
+        function deleteAlarm(index) {
+            alarms.splice(index, 1);
+            renderAlarms();
+        }
+        
+        function toggleAlarm(index) {
+            alarms[index].active = !alarms[index].active;
+            renderAlarms();
+        }
+        
+        function renderAlarms() {
+            const list = document.getElementById('alarmsList');
+            if (alarms.length === 0) {
+                list.innerHTML = '';
+                return;
+            }
+            list.innerHTML = alarms.map((alarm, i) => `
+                <div class="alarm-item ${alarm.active ? 'active' : ''}">
+                    <span>${alarm.time}</span>
+                    <div>
+                        <button onclick="toggleAlarm(${i})" style="margin-right:10px;padding:8px 15px;border-radius:20px;cursor:pointer;border:none;background:${alarm.active ? '#4CAF50' : '#666'};color:white;">
+                            ${alarm.active ? 'ON' : 'OFF'}
+                        </button>
+                        <button class="delete-btn" onclick="deleteAlarm(${i})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function playAlarm() {
+            if (alarmTimeout) return;
+            alarmTimeout = setTimeout(() => {
+                alarmTimeout = null;
+            }, 10000);
+            alert('⏰ ALARM! ⏰');
+        }
+        
+        setInterval(updateClock, 1000);
+        updateClock();
+    </script>
+</body>
+</html>
